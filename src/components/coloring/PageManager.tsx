@@ -60,6 +60,7 @@ const PageManager = ({ bookId, bookTitle, onClose }: PageManagerProps) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [filterTriage, setFilterTriage] = useState<string>('all');
+  const [fiveStarOnly, setFiveStarOnly] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [previewPage, setPreviewPage] = useState<PageManagerRow | null>(null);
   // thumbnailIndex removed - cycling not needed with single images
@@ -89,6 +90,10 @@ const PageManager = ({ bookId, bookTitle, onClose }: PageManagerProps) => {
         countQuery = countQuery.eq('triage_status', filterTriage);
         dataQuery = dataQuery.eq('triage_status', filterTriage);
       }
+      if (fiveStarOnly) {
+        countQuery = countQuery.eq('rating', 5);
+        dataQuery = dataQuery.eq('rating', 5);
+      }
       if (searchQuery.trim()) {
         const search = `%${searchQuery.trim()}%`;
         countQuery = countQuery.ilike('prompt', search);
@@ -114,7 +119,7 @@ const PageManager = ({ bookId, bookTitle, onClose }: PageManagerProps) => {
     } finally {
       setLoading(false);
     }
-  }, [bookId, currentPage, filterCategory, filterTriage, searchQuery]);
+  }, [bookId, currentPage, filterCategory, filterTriage, fiveStarOnly, searchQuery]);
 
   useEffect(() => {
     fetchPages();
@@ -123,7 +128,7 @@ const PageManager = ({ bookId, bookTitle, onClose }: PageManagerProps) => {
   // Reset to page 1 when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [filterCategory, filterTriage, searchQuery]);
+  }, [filterCategory, filterTriage, fiveStarOnly, searchQuery]);
 
   // Thumbnail cycling removed - using static thumbnails for performance
 
@@ -266,6 +271,20 @@ const PageManager = ({ bookId, bookTitle, onClose }: PageManagerProps) => {
               ))}
             </SelectContent>
           </Select>
+          <Button
+            size="sm"
+            variant={fiveStarOnly ? 'default' : 'outline'}
+            onClick={() => setFiveStarOnly(v => !v)}
+          >
+            <Star className="h-4 w-4 mr-1" /> 5★ only
+          </Button>
+          <Button
+            size="sm"
+            variant={filterTriage === 'keep' ? 'default' : 'outline'}
+            onClick={() => setFilterTriage(t => (t === 'keep' ? 'all' : 'keep'))}
+          >
+            <Check className="h-4 w-4 mr-1" /> Keep only
+          </Button>
           <Select value={filterTriage} onValueChange={setFilterTriage}>
             <SelectTrigger className="w-28">
               <SelectValue placeholder="Status" />
